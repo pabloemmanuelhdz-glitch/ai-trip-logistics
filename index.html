@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI TRIP LOGISTICS</title>
+  <style>
+    :root { --bg:#0b132b; --panel:#1c2541; --accent:#3a86ff; --text:#fff; --muted:#a3b1c6; }
+    * { box-sizing: border-box; }
+    body { margin:0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    header { padding: 2rem 1rem; text-align: center; }
+    main { max-width: 780px; margin: 0 auto; padding: 1rem; }
+    .card { background: var(--panel); border-radius: 16px; padding: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    textarea { width: 100%; min-height: 110px; background: #0f1a33; color: var(--text); border: 1px solid #27314f; border-radius: 12px; padding: .8rem; }
+    button { margin-top: .8rem; padding: .7rem 1.1rem; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .msg { white-space: pre-wrap; background: #0f1a33; padding: 1rem; border-radius: 12px; border: 1px solid #27314f; min-height: 80px; }
+    .status { color: var(--muted); margin-left: .5rem; }
+    footer { text-align:center; color: var(--muted); padding: 2rem 0; font-size:.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI TRIP LOGISTICS</h1>
+    <p class="status">Planificador rápido para rutas, tiempos y costos de viaje.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <label for="q">Tu consulta</label>
+      <textarea id="q" placeholder="Ej: Diseña un itinerario de 3 días desde Monterrey a Guadalajara con estimación de tiempos de traslado y presupuesto por día."></textarea>
+      <div>
+        <button id="send">Consultar</button>
+        <span id="status" class="status"></span>
+      </div>
+      <h3>Respuesta</h3>
+      <div id="out" class="msg">—</div>
+    </div>
+  </main>
+
+  <footer>
+    Hecho con ❤️ para mover viajes más fácil.
+  </footer>
+
+  <script>
+    const q = document.getElementById('q');
+    const out = document.getElementById('out');
+    const status = document.getElementById('status');
+    const send = document.getElementById('send');
+
+    async function ask(prompt){
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || r.statusText);
+      return data.reply;
+    }
+
+    send.onclick = async () => {
+      const prompt = q.value.trim();
+      if (!prompt) return;
+      send.disabled = true;
+      status.textContent = "Pensando…";
+      out.textContent = " ";
+      try {
+        const reply = await ask(prompt);
+        out.textContent = reply;
+      } catch (e) {
+        out.textContent = "Error: " + e.message;
+      } finally {
+        send.disabled = false;
+        status.textContent = "";
+      }
+    };
+  </script>
+</body>
+</html>
